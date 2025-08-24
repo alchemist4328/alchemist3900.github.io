@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>고찰글 모음</title>
+    <style>
+        body { font-family: "Apple SD Gothic Neo", Arial, sans-serif; margin: 10px; background: #f8f9fb; }
+        h1 { font-size: 1.5em; }
+        .nav-btns { display: flex; gap: 8px; margin-bottom: 10px; }
+        .nav-btns button {
+            flex: 1;
+            padding: 12px 0;
+            font-size: 1.1em;
+            border: none;
+            background: #f2f2f2;
+            color: #202628;
+            border-radius: 10px;
+            transition: background 0.2s;
+            cursor: pointer;
+        }
+        .nav-btns button:disabled {
+            opacity: 0.38;
+            cursor: default;
+        }
+        .nav-btns button.active { background-color: #A3B0E8; color: white; }
+        .write-area, .list-area, .detail-area {
+            background: #fff;
+            padding: 16px 12px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px #e5e5e7;
+        }
+        .input-title, .input-content, .input-nickname {
+            width: 100%;
+            box-sizing: border-box;
+            margin-bottom: 13px;
+            font-size: 1em;
+            padding: 8px;
+            border: 1px solid #d3d3d3;
+            border-radius: 6px;
+        }
+        .input-content { min-height: 80px; resize: vertical; }
+        .write-btn {
+            width: 100%;
+            padding: 12px 0;
+            font-size: 1em;
+            background: #A3B0E8;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .write-btn:hover:not(:disabled) { background: #7f8fe0; }
+        .write-btn:disabled {
+            background: #ccc;
+            color: #fff;
+            cursor: default;
+        }
+        .delete-btn {
+            width: 100%;
+            padding: 12px 0;
+            margin-top: 10px;
+            font-size: 1em;
+            background: #e86e6e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .post-list { list-style: none; padding: 0; margin: 0; }
+        .post-list li {
+            border-bottom: 1px solid #eaeaea;
+            padding: 13px 5px;
+            cursor: pointer;
+        }
+        .post-title { font-size: 1.07em; color: #2a4dad; }
+        .post-date {
+            font-size: 0.86em;
+            color: #999;
+            display: block;
+            margin-top: 2px;
+        }
+        .post-nickname {
+            font-size: 0.92em;
+            color: #7898c2;
+            margin-left: 7px;
+        }
+        .detail-area h2 { font-size: 1.2em; }
+        .detail-area .post-date { margin-bottom: 9px; }
+        .login-modal {
+            position: fixed; z-index: 99; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(100,110,180, 0.17);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .login-box {
+            background: #fff;
+            padding: 35px 20px 24px 20px;
+            border-radius: 14px;
+            box-shadow: 0 3px 14px #c8ccee;
+            width: 92%;
+            max-width: 370px;
+            text-align: center;
+        }
+        .login-title { font-size: 1.08em; margin-bottom: 18px; }
+        .input-loginid {
+            width: 100%;
+            margin-bottom: 12px;
+            border-radius: 7px;
+            border: 1px solid #c9c9c9;
+            font-size: 1em;
+            padding: 9px 5px;
+        }
+        .login-btn {
+            width: 100%;
+            background: #A3B0E8;
+            color: #fff;
+            border: none;
+            padding: 11px 0 10px 0;
+            border-radius: 7px;
+            font-size: 1em;
+            cursor: pointer;
+        }
+        .login-btn:disabled { opacity: 0.5; cursor: default; }
+        @media (max-width: 520px) {
+            h1 { font-size: 1.18em; }
+            body { margin: 3px; }
+            .write-area, .list-area, .detail-area { padding: 11px 4px; }
+            .login-box { padding: 20px 7px 18px 7px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 로그인 모달 -->
+    <div id="loginModal" class="login-modal">
+        <div class="login-box">
+            <div class="login-title">트위터 아이디를 입력해주세요.</div>
+            <input class="input-loginid" id="loginIdInput" placeholder="예) alchemist3900" autocomplete="off" maxlength="30" />
+            <button class="login-btn" id="loginBtn" onclick="submitLogin()">로그인</button>
+        </div>
+    </div>
+    <h1>고찰글 모음</h1>
+    <div class="nav-btns">
+        <button id="goList" class="active" onclick="showList()" type="button">글 목록</button>
+        <button id="goWrite" onclick="showWrite()" type="button">글쓰기</button>
+    </div>
+    <!-- 글쓰기 영역 -->
+    <div class="write-area" id="writeArea" style="display:none;">
+        <input class="input-nickname" type="text" id="nicknameInput" placeholder="닉네임을 입력하세요" />
+        <input class="input-title" type="text" id="titleInput" placeholder="제목을 입력하세요" />
+        <textarea class="input-content" id="contentInput" placeholder="내용을 입력하세요"></textarea>
+        <button class="write-btn" id="postBtn" onclick="submitPost()">글 등록</button>
+    </div>
+    <!-- 글 목록 영역 -->
+    <div class="list-area" id="listArea">
+        <ul class="post-list" id="postList"></ul>
+        <div style="color:#a7a7a7;font-size:0.9em;margin-top:17px;text-align:center;" id="noPostMsg">아직 등록된 글이 없습니다.</div>
+    </div>
+    <!-- 글 상세 보기 영역 -->
+    <div class="detail-area" id="detailArea" style="display:none;">
+        <h2 id="detailTitle"></h2>
+        <div class="post-date" id="detailDate"></div>
+        <span class="post-nickname" id="detailNickname"></span>
+        <div id="detailContent" style="white-space:pre-line;"></div>
+        <button class="write-btn" style="margin-top:20px;" onclick="showList()">목록으로</button>
+        <button class="delete-btn" id="deleteBtn" style="display:none;" onclick="deletePost()">삭제</button>
+    </div>
+    <script>
+        const LS_KEY_POSTS = "blog_posts";
+        const LS_KEY_LOGIN = "blog_login_id";
+
+        let isWriter = false;
+        let loginId = "";
+        let posts = [];
+        let currentViewIdx = null;
+
+        // 페이지 떠날 때 로그인 상태 없으면 경고
+        window.addEventListener('beforeunload', function (e) {
+            if (!loginId) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // 로그인 체크 및 동작
+        function checkLogin() {
+            const savedId = localStorage.getItem(LS_KEY_LOGIN);
+            if (savedId && savedId.trim() !== '') {
+                loginId = savedId.trim();
+                isWriter = (loginId === 'alchemist3900');
+                document.getElementById('loginModal').style.display = 'none';
+                updateWriteAbility();
+                showList();
+            } else {
+                loginId = '';
+                isWriter = false;
+                document.getElementById('loginModal').style.display = '';
+                updateWriteAbility();
+                // 로그인창 입력창에 포커스 주세요.
+                document.getElementById('loginIdInput').focus();
+            }
+        }
+
+        // 로그인 제출
+        function submitLogin() {
+            const id = document.getElementById('loginIdInput').value.trim();
+            if (!id) {
+                alert('아이디를 입력해주세요.');
+                return;
+            }
+            localStorage.setItem(LS_KEY_LOGIN, id);
+            loginId = id;
+            isWriter = (id === 'alchemist3900');
+            document.getElementById('loginModal').style.display = 'none';
+            updateWriteAbility();
+            showList();
+        }
+
+        // 글쓰기 버튼 활성 상태 조정
+        function updateWriteAbility() {
+            const writeBtn = document.getElementById('goWrite');
+            if (isWriter) {
+                writeBtn.disabled = false;
+                writeBtn.style.opacity = "1";
+            } else {
+                writeBtn.disabled = true;
+                writeBtn.style.opacity = "0.38";
+                // 만약 현재 글쓰기 화면이면 목록 화면으로 돌려보내기
+                if (document.getElementById('writeArea').style.display !== 'none') {
+                    showList();
+                }
+            }
+        }
+
+        function loadPosts() {
+            const raw = localStorage.getItem(LS_KEY_POSTS);
+            posts = raw ? JSON.parse(raw) : [];
+        }
+
+        function savePosts() {
+            localStorage.setItem(LS_KEY_POSTS, JSON.stringify(posts));
+        }
+
+        function setNav(active) {
+            document.getElementById('goList').classList.toggle('active', active === 'list');
+            document.getElementById('goWrite').classList.toggle('active', active === 'write');
+        }
+
+        function showList() {
+            setNav('list');
+            document.getElementById('writeArea').style.display = 'none';
+            document.getElementById('listArea').style.display = '';
+            document.getElementById('detailArea').style.display = 'none';
+            renderPostList();
+        }
+
+        function showWrite() {
+            if (!isWriter) {
+                alert('글쓰기 권한이 없습니다.');
+                return;
+            }
+            setNav('write');
+            document.getElementById('writeArea').style.display = '';
+            document.getElementById('listArea').style.display = 'none';
+            document.getElementById('detailArea').style.display = 'none';
+            document.getElementById('titleInput').value = '';
+            document.getElementById('nicknameInput').value = '';
+            document.getElementById('contentInput').value = '';
+        }
+
+        function showDetail(idx) {
+            setNav(null);
+            currentViewIdx = idx;
+            document.getElementById('writeArea').style.display = 'none';
+            document.getElementById('listArea').style.display = 'none';
+            document.getElementById('detailArea').style.display = '';
+            const post = posts[idx];
+            document.getElementById('detailTitle').textContent = post.title;
+            document.getElementById('detailContent').textContent = post.content;
+            document.getElementById('detailDate').textContent = post.date;
+            document.getElementById('detailNickname').textContent = `by ${post.nickname}`;
+            const deleteBtn = document.getElementById('deleteBtn');
+            if (isWriter && post.nickname === 'alchemist3900') {
+                deleteBtn.style.display = '';
+            } else {
+                deleteBtn.style.display = 'none';
+            }
+        }
+
+        function renderPostList() {
+            const list = document.getElementById('postList');
+            const noPostMsg = document.getElementById('noPostMsg');
+            list.innerHTML = '';
+            if (posts.length === 0) {
+                noPostMsg.style.display = '';
+                return;
+            }
+            noPostMsg.style.display = 'none';
+            posts.forEach((post, idx) => {
+                const li = document.createElement('li');
+                li.innerHTML = `<span class="post-title">${post.title}</span>
+                        <span class="post-nickname">by ${post.nickname}</span>
+                        <span class="post-date">${post.date}</span>`;
+                li.onclick = () => showDetail(idx);
+                list.appendChild(li);
+            });
+        }
+
+        function submitPost() {
+            if (!isWriter) return;
+            const nickname = document.getElementById('nicknameInput').value.trim();
+            const title = document.getElementById('titleInput').value.trim();
+            const content = document.getElementById('contentInput').value.trim();
+            if (!nickname) {
+                alert('닉네임을 입력하세요!');
+                return;
+            }
+            if (!title) {
+                alert('제목을 입력하세요!');
+                return;
+            }
+            if (!content) {
+                alert('내용을 입력하세요!');
+                return;
+            }
+            const today = new Date();
+            const dateStr = today.getFullYear() + '-' +
+                String(today.getMonth() + 1).padStart(2, '0') + '-' +
+                String(today.getDate()).padStart(2, '0');
+            posts.unshift({
+                nickname: nickname,
+                title: title,
+                content: content,
+                date: dateStr
+            });
+            savePosts();
+            showList();
+        }
+
+        function deletePost() {
+            if (currentViewIdx === null) return;
+            if (!isWriter) return;
+            const post = posts[currentViewIdx];
+            if (post.nickname !== 'alchemist3900') {
+                alert('본인 글만 삭제할 수 있습니다.');
+                return;
+            }
+            if (!confirm('정말 이 글을 삭제하시겠습니까?')) return;
+            posts.splice(currentViewIdx, 1);
+            savePosts();
+            showList();
+        }
+
+        loadPosts();
+        checkLogin();
+    </script>
+</body>
+</html>
